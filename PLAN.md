@@ -31,8 +31,14 @@ Les skills sont des fichiers de configuration par rôle (`packages/shared/skills
 Vérification faite dans la documentation Anthropic (Legal & Compliance, Agent SDK) :
 
 - ❌ L'app **ne doit pas** proposer « Se connecter avec Claude.ai » ni stocker les identifiants/abonnements des utilisateurs.
-- ✅ **Mode Runner local** : un petit CLI (`apps/runner`) tourne sur la machine de l'utilisateur, avec son propre Claude Code / Agent SDK et son abonnement ; il se connecte à l'orchestrateur et exécute les agents.
-- ✅ **Mode Clé API** : l'utilisateur fournit sa clé API Anthropic (chiffrée) — c'est le mode pour une offre publique.
+- ❌ **Correction (étape 3)** : la documentation de l'Agent SDK précise que, sauf accord préalable d'Anthropic,
+  un produit tiers bâti dessus ne peut pas utiliser la connexion claude.ai ni les limites d'un abonnement
+  (https://code.claude.com/docs/en/agent-sdk/overview). Le runner ne peut donc **pas** utiliser l'abonnement
+  Claude de l'utilisateur, même sur sa propre machine.
+- ✅ **Runner local** : un CLI (`apps/runner`) tourne sur la machine de l'utilisateur, exécute les agents avec
+  l'Agent SDK et la **clé API Anthropic de l'utilisateur** (ou Bedrock / Vertex AI / Foundry). Il refuse de
+  démarrer sans ces identifiants. La clé reste sur la machine de l'utilisateur : l'orchestrateur ne la voit jamais.
+- ✅ **Mode clé API hébergé** (plus tard) : l'utilisateur confie sa clé (chiffrée) pour une exécution côté serveur.
 - **Une session par agent** : contexte isolé, prompts courts, cache de prompt → économie de tokens.
 - **Gestion des limites** : détection des quotas atteints, mise en pause automatique, reprise planifiée.
 

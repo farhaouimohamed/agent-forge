@@ -20,6 +20,21 @@ export interface AgentDefinition {
   skills: readonly string[];
 }
 
+/** Outils Claude autorisés par rôle : le moindre privilège nécessaire au métier. */
+const READ = ["Read", "Glob", "Grep"] as const;
+const WRITE = ["Write", "Edit"] as const;
+export const TOOLS_BY_ROLE: Record<AgentRole, readonly string[]> = {
+  "product-owner": [...READ, "WebSearch", "WebFetch"],
+  "product-manager": [...READ, "WebSearch", "WebFetch"],
+  "scrum-master": [...READ],
+  "backend-dev": [...READ, ...WRITE, "Bash"],
+  "frontend-dev": [...READ, ...WRITE, "Bash"],
+  integration: [...READ, ...WRITE, "Bash"],
+  "api-tester": [...READ, ...WRITE, "Bash"],
+  "frontend-tester": [...READ, ...WRITE, "Bash"],
+  "pr-reviewer": [...READ, "Bash"],
+};
+
 export const DEFAULT_TEAM: readonly AgentDefinition[] = [
   {
     id: "atlas",

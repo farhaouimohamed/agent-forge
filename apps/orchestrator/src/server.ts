@@ -5,6 +5,8 @@ import { DEFAULT_TEAM } from "@agent-forge/shared";
 import type { Database } from "./db/client.js";
 import { EventBus } from "./events.js";
 import { apiRoutes } from "./routes/api.js";
+import { runnerAdminRoutes, runnerApiRoutes } from "./routes/runner.js";
+import { ConflictError, RunnerService, UnauthorizedError } from "./runners.js";
 import { NotFoundError, Store, ValidationError } from "./store.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +24,7 @@ export async function buildServer({
 }: ServerOptions) {
   const app = Fastify({ logger });
   const store = new Store(database.db);
+  const runners = new RunnerService(database.db, store);
 
   await app.register(websocket);
 
@@ -37,6 +40,8 @@ export async function buildServer({
     }
     if (err instanceof ValidationError) return reply.code(400).send({ error: err.message });
     if (err instanceof NotFoundError) return reply.code(404).send({ error: err.message });
+    if (err instanceof UnauthorizedError) return reply.code(401).send({ error: err.message });
+    if (err instanceof ConflictError) return reply.code(409).send({ error: err.message });
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status < 500) return reply.code(status).send({ error: (err as Error).message });
     app.log.error(err);
@@ -47,6 +52,8 @@ export async function buildServer({
   app.get("/agents", async () => DEFAULT_TEAM);
 
   await app.register(apiRoutes, { store, bus });
+  await app.register(runnerAdminRoutes, { runners, bus });
+  await app.register(runnerApiRoutes, { runners, bus, prefix: "/runner" });
 
   app.addHook("onClose", () => database.close());
 
