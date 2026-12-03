@@ -1,0 +1,20 @@
+# PostgreSQL pour le développement : `docker compose up -d`, puis
+# DATABASE_URL=postgres://forge:forge@localhost:5432/agentforge pnpm dev
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: forge
+      POSTGRES_PASSWORD: forge
+      POSTGRES_DB: agentforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forge -d agentforge"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -19,6 +19,7 @@ describe("ChatMessageSchema", () => {
     channel: "general",
     content: "Bonjour l'équipe",
     createdAt: "2026-12-03T10:00:00.000Z",
+    taskId: null,
   };
 
   it("accepte un message d'agent valide", () => {

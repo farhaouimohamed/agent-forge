@@ -17,7 +17,7 @@ export const ChatMessageSchema = z.object({
   from: ParticipantSchema,
   content: z.string().min(1).max(20_000),
   createdAt: z.string().datetime(),
-  taskId: z.string().optional(),
+  taskId: z.string().uuid().nullable(),
 });
 export type ChatMessage = z.infer<typeof ChatMessageSchema>;
 
