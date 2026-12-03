@@ -25,7 +25,7 @@ pnpm dev          # lance l'orchestrateur (port 4000) et l'interface web (port 3
 
 - `apps/web` : interface Next.js
 - `apps/orchestrator` : API Fastify et temps réel (voir ci-dessous)
-- `apps/runner` : CLI local qui exécutera les agents
+- `apps/runner` : CLI local qui fait travailler les agents avec Claude (voir ci-dessous)
 - `packages/shared` : définitions des agents, schémas de messages (Zod)
 
 ## Orchestrateur
@@ -51,3 +51,39 @@ Les migrations sont appliquées au démarrage. Après une modification de `src/d
 | `PATCH`        | `/tasks/:id`             | Modifier une tâche (statut, assignation…)                           |
 | `GET` / `POST` | `/projects/:id/messages` | Lire (`?channel=&limit=&before=`) / publier un message              |
 | `WS`           | `/projects/:id/live`     | Flux temps réel : `task.created`, `task.updated`, `message.created` |
+
+## Runner
+
+Le runner tourne sur votre machine. Il prend les tâches « à faire » assignées à un agent, les fait réaliser
+par Claude (Agent SDK) dans `~/.agent-forge/workspaces/<projet>`, publie les messages de l'agent dans la
+discussion du projet, puis passe la tâche « en revue ». Chaque agent garde sa propre session Claude par projet.
+
+Il utilise **votre clé API Anthropic** : sans accord d'Anthropic, un produit bâti sur l'Agent SDK ne peut pas
+utiliser un abonnement claude.ai.
+
+```bash
+# 1. Appairer le runner (une fois) et noter le jeton renvoyé
+curl -X POST localhost:4000/runners -H 'content-type: application/json' -d '{"name":"Mon portable"}'
+
+# 2. Lancer le runner
+export AGENT_FORGE_TOKEN=afr_...
+export ANTHROPIC_API_KEY=sk-ant-...
+pnpm --filter @agent-forge/runner build && node apps/runner/dist/main.js
+```
+
+| Variable                | Défaut                      | Rôle                                                                    |
+| ----------------------- | --------------------------- | ----------------------------------------------------------------------- |
+| `AGENT_FORGE_URL`       | `http://localhost:4000`     | Adresse de l'orchestrateur                                              |
+| `AGENT_FORGE_TOKEN`     | —                           | Jeton obtenu à l'appairage (obligatoire)                                |
+| `ANTHROPIC_API_KEY`     | —                           | Votre clé API ; ou `CLAUDE_CODE_USE_BEDROCK` / `_VERTEX` / `_FOUNDRY=1` |
+| `AGENT_FORGE_EXECUTOR`  | `claude`                    | `dry-run` pour tester l'installation sans appeler Claude                |
+| `AGENT_FORGE_MODEL`     | `claude-opus-5-5`           | Modèle Claude                                                           |
+| `AGENT_FORGE_EFFORT`    | `high`                      | `low`, `medium`, `high`, `xhigh` ou `max`                               |
+| `AGENT_FORGE_MAX_TURNS` | `50`                        | Nombre maximal de tours par tâche                                       |
+| `AGENT_FORGE_WORKSPACE` | `~/.agent-forge/workspaces` | Dossier des espaces de travail                                          |
+| `AGENT_FORGE_POLL_MS`   | `5000`                      | Intervalle entre deux demandes de tâche                                 |
+
+Chaque rôle n'a que les outils de son métier : les développeurs et testeurs lisent, écrivent et lancent des
+commandes ; Sentinel (revue de PR) ne peut pas modifier le code ; le PO et le PM peuvent chercher sur le web.
+Les agents n'ont **pas** encore de bac à sable : ils exécutent leurs commandes avec vos droits, dans le dossier
+du projet. À n'utiliser que sur des projets de test pour l'instant.
