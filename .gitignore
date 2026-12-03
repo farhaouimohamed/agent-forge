@@ -3,3 +3,6 @@ node_modules/
 .env.*
 dist/
 .next/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
